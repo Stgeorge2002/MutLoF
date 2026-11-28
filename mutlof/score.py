@@ -7,7 +7,14 @@ from pathlib import Path
 
 import torch
 
-from mutlof.codes import apply_edits, parse_codes, read_code_table, read_fasta, sha256_seq
+from mutlof.codes import (
+    apply_edits,
+    parse_codes,
+    read_code_table,
+    read_fasta,
+    reference_dna,
+    sha256_seq,
+)
 from mutlof.model import LoFModel, load_model
 from mutlof.proteins import protein_features, translate_dna
 from mutlof.tokens import encode_protein, featurize_dna
@@ -51,9 +58,10 @@ def score_table(
     prepared: list[dict[str, torch.Tensor] | None] = []
     for row in rows:
         gene = row["gene"]
-        if gene not in sequences:
-            raise KeyError(f"{gene} is not in {reference_fasta}")
-        reference = sequences[gene]
+        try:
+            reference = reference_dna(gene, sequences)
+        except KeyError:
+            raise KeyError(f"{gene} is not in {reference_fasta}") from None
         digest = row["reference_sha256"]
         if digest and sha256_seq(reference) != digest.lower():
             raise ValueError(f"{gene}: reference FASTA does not match reference_sha256")

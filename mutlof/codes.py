@@ -89,6 +89,25 @@ def read_fasta(path: str | Path) -> dict[str, str]:
     return sequences
 
 
+def reference_dna(gene: str, sequences: dict[str, str]) -> str:
+    """DNA for a MutCode gene name.
+
+    An exact FASTA header wins. Rustaroo stores ``family/sequence_id`` in the
+    gene column and the family name in the FASTA header, so otherwise the
+    longest ``/``-separated prefix that is a header is used.
+    """
+    if gene in sequences:
+        return sequences[gene]
+    prefix = gene
+    while True:
+        prefix, separator, _member = prefix.rpartition("/")
+        if not separator:
+            break
+        if prefix in sequences:
+            return sequences[prefix]
+    raise KeyError(gene)
+
+
 def read_code_table(path: str | Path) -> list[dict[str, str]]:
     """MutCode TSV or a LoF matrix. Gzip is accepted."""
     import gzip
