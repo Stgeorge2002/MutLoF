@@ -1,0 +1,2 @@
+torch>=2.2
+biopython>=1.81
