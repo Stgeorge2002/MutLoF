@@ -6,7 +6,9 @@ from dataclasses import dataclass
 
 import torch
 
-MAX_EDITS = 16
+# One model per width. A list is scored by the smallest width that holds it.
+EDIT_WIDTHS = (16, 32, 64, 128, 256, 512, 1024, 2048)
+MAX_EDITS = EDIT_WIDTHS[-1]
 INSERT_LEN = 12
 DELETE_LEN = 12
 WINDOW = 21
@@ -26,6 +28,15 @@ PROT_TO_ID = {aa: PROT_BASE + i for i, aa in enumerate(_PROT)}
 
 ALPHABET_DNA = 0
 ALPHABET_AA = 1
+
+
+def width_for(n_edits: int) -> int:
+    """Smallest ladder width that can hold this many triples. Empty lists use 16."""
+    count = max(int(n_edits), 1)
+    for width in EDIT_WIDTHS:
+        if count <= width:
+            return width
+    return MAX_EDITS
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,16 +95,27 @@ def _window_ids(reference: str, start: int) -> list[int]:
     return ids
 
 
-def featurize_dna(reference: str, edits: list[tuple[int, int, str]]) -> EditFeatures:
-    """MutCode edits against a DNA reference. At most 16 edits are kept."""
+def featurize_dna(
+    reference: str,
+    edits: list[tuple[int, int, str]],
+    width: int | None = None,
+) -> EditFeatures:
+    """MutCode edits against a DNA reference, padded to that list's ladder width.
+
+    Lists longer than 2,048 keep the full count in ``n_edits`` and drop the
+    later triples from the token axis.
+    """
     if not reference:
         raise ValueError("reference sequence is empty")
-    kept = edits[:MAX_EDITS]
-    edit_num = torch.zeros(MAX_EDITS, NUMERIC_DIM, dtype=torch.float32)
-    edit_mask = torch.zeros(MAX_EDITS, dtype=torch.bool)
-    inserted_ids = torch.zeros(MAX_EDITS, INSERT_LEN, dtype=torch.long)
-    deleted_ids = torch.zeros(MAX_EDITS, DELETE_LEN, dtype=torch.long)
-    window_ids = torch.zeros(MAX_EDITS, WINDOW, dtype=torch.long)
+    width = width_for(len(edits)) if width is None else int(width)
+    if width not in EDIT_WIDTHS:
+        raise ValueError(f"edit width must be one of {EDIT_WIDTHS}, got {width}")
+    kept = edits[:width]
+    edit_num = torch.zeros(width, NUMERIC_DIM, dtype=torch.float32)
+    edit_mask = torch.zeros(width, dtype=torch.bool)
+    inserted_ids = torch.zeros(width, INSERT_LEN, dtype=torch.long)
+    deleted_ids = torch.zeros(width, DELETE_LEN, dtype=torch.long)
+    window_ids = torch.zeros(width, WINDOW, dtype=torch.long)
     ref_len = float(len(reference))
     for slot, (start, delete_length, inserted) in enumerate(kept):
         deleted = reference[start : start + delete_length]

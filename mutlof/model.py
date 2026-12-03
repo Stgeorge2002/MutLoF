@@ -8,7 +8,7 @@ from pathlib import Path
 import torch
 import torch.nn as nn
 
-from mutlof.tokens import NUMERIC_DIM, REF_MAX_LEN, VOCAB_SIZE
+from mutlof.tokens import EDIT_WIDTHS, NUMERIC_DIM, REF_MAX_LEN, VOCAB_SIZE
 
 
 class EditEncoder(nn.Module):
@@ -221,3 +221,45 @@ def load_model(path: str | Path, device: torch.device | None = None) -> LoFModel
     model.load_state_dict(blob["state_dict"])
     model.eval()
     return model.to(device)
+
+
+def checkpoint_path(directory: str | Path, width: int) -> Path:
+    """Find the checkpoint for one ladder width inside a weights directory."""
+    if width not in EDIT_WIDTHS:
+        raise ValueError(f"edit width must be one of {EDIT_WIDTHS}, got {width}")
+    root = Path(directory)
+    candidates = (
+        root / f"w{width}.pt",
+        root / f"w{width}" / "model_best.pt",
+        root / f"w{width}" / "seed0" / "checkpoints" / "model_best.pt",
+    )
+    for path in candidates:
+        if path.is_file():
+            return path
+    raise FileNotFoundError(
+        f"no w{width} checkpoint in {root}. "
+        f"Expected one of: {', '.join(str(path.relative_to(root)) for path in candidates)}"
+    )
+
+
+def load_ladder(directory: str | Path, device: torch.device | None = None) -> dict[int, LoFModel]:
+    """Load w16 through w2048. A list is later scored by the width that holds it."""
+    root = Path(directory)
+    if not root.is_dir():
+        raise FileNotFoundError(f"{root} is not a directory of width checkpoints")
+    missing: list[int] = []
+    models: dict[int, LoFModel] = {}
+    for width in EDIT_WIDTHS:
+        try:
+            path = checkpoint_path(root, width)
+        except FileNotFoundError:
+            missing.append(width)
+            continue
+        models[width] = load_model(path, device)
+    if missing:
+        raise FileNotFoundError(
+            f"{root} is missing checkpoints for widths {missing}. "
+            "Copy each outputs/lof_code_refseq/w<width>/seed0/checkpoints/model_best.pt "
+            "to w<width>.pt in this directory."
+        )
+    return models

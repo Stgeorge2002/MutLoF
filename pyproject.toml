@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mutlof"
-version = "1.0.1"
+version = "1.1.0"
 description = "Continuous LoF scores from a reference DNA FASTA and a MutCode table."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -20,4 +20,4 @@ mutlof = "mutlof.cli:main"
 include = ["mutlof*"]
 
 [tool.setuptools.package-data]
-mutlof = ["weights/*.pt"]
+mutlof = ["weights/w*.pt"]
