@@ -1,4 +1,4 @@
-"""Command line for MutLoF 1.1.0."""
+"""Command line for MutLoF 1.1.1."""
 
 from __future__ import annotations
 

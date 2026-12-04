@@ -1,6 +1,6 @@
 """MutLoF: continuous LoF scores from reference sequences and MutCodes."""
 
-__version__ = "1.1.0"
+__version__ = "1.1.1"
 
 from mutlof.model import load_ladder, load_model
 from mutlof.score import score_table

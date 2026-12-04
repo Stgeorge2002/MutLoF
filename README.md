@@ -1,6 +1,6 @@
 # MutLoF
 
-Continuous LoF scores from a reference DNA FASTA and a MutCode table. Version 1.1.0.
+Continuous LoF scores from a reference DNA FASTA and a MutCode table. Version 1.1.1.
 
 ```bash
 pip install .

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mutlof"
-version = "1.1.0"
+version = "1.1.1"
 description = "Continuous LoF scores from a reference DNA FASTA and a MutCode table."
 readme = "README.md"
 requires-python = ">=3.10"
